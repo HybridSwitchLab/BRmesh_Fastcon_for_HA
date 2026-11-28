@@ -1,0 +1,68 @@
+# BRmesh (Broadlink Fastcon) for Home Assistant
+
+Control BRmesh / Broadlink Fastcon Bluetooth lights **directly from the Bluetooth adapter of your Home Assistant host**: no ESP32, no cloud, no gateway.
+
+*Deutsch: siehe [unten](#deutsch).*
+
+> **Status: early / beta.** Tested with one installation (12 RGB+white spots, Home Assistant OS 18, Intel laptop adapter). Feedback welcome.
+
+## Features
+
+- One light entity per bulb: on/off, brightness, RGB, white
+- **Fastcon groups**: one broadcast switches all bulbs of a room at the same moment, plus an "all lights" entity (group 0)
+- Config flow: mesh key + light list in the UI, options for groups and send duration
+- No extra Python requirements; talks to BlueZ over D-Bus (`dbus-fast`, already part of Home Assistant)
+- Assumed state (the bulbs send no feedback), restored after a restart
+
+## Requirements
+
+- A Linux host where Home Assistant uses **BlueZ** (Home Assistant OS, Supervised, Container with D-Bus access) and a local Bluetooth adapter within range of the bulbs
+- ESPHome Bluetooth proxies **cannot** be used: they don't send arbitrary advertisements. For that setup use [esphome-fastcon](https://github.com/dennispg/esphome-fastcon) on an ESP32.
+- Bulbs paired with the **BRmesh** app (Android `com.brgd.brblmesh` / iOS). The *brLight* app uses a different protocol.
+
+## Installation
+
+Marketplace / HACS: add this repository as a custom repository (category *Integration*), install **BRmesh (Broadlink Fastcon)**, restart Home Assistant.
+
+Manual: copy `custom_components/brmesh` into your `config/custom_components/` and restart.
+
+## Setup
+
+1. **Settings → Devices & services → Add integration → BRmesh**
+2. **Mesh key**: 8 hex characters. In a BRmesh app backup it is the `Ctrlkey` field (not the per-device `key`, which is the default pairing key). See [esphome-fastcon](https://github.com/dennispg/esphome-fastcon#finding-your-mesh-key) for reading it with `adb logcat`.
+3. **Lights**: one per line, `address: name`, e.g. `1: Kitchen 1`. Addresses are usually 1, 2, 3 … in the order the bulbs were added in the app.
+4. Optional, under **Configure**: groups (`number: name = addresses`, numbers 1-192), e.g. `1: Living room = 8, 9, 10`. Then run the action **`brmesh.assign_groups`** once to write the group numbers into the bulbs. This overwrites groups set up in the BRmesh app.
+
+## How it works
+
+BRmesh bulbs listen for BLE advertisements whose manufacturer data carries a whitened, encrypted Fastcon packet. The bulbs only accept it when the advertisement starts with a Flags AD, which stock BlueZ puts at the end. This integration registers a *peripheral* advertisement while the adapter is briefly discoverable, so the **kernel** inserts the Flags AD first, without patching BlueZ. Details, sources and test vectors: [docs/protocol.md](docs/protocol.md) (German).
+
+The adapter is discoverable while commands are being sent and for 3 seconds afterwards.
+
+## Credits
+
+The protocol code is ported from [dennispg/esphome-fastcon](https://github.com/dennispg/esphome-fastcon) (MIT, © 2025 Dennis George). Thanks also to [Mooody](https://mooody.me/posts/2023-04/reverse-the-fastcon-ble-protocol/) for the original reverse engineering, [ArcadeMachinist/brMeshMQTT](https://github.com/ArcadeMachinist/brMeshMQTT) and [KDragon75/fastcon](https://github.com/KDragon75/fastcon) for their notes and app-log test vectors, and the [Home Assistant community thread](https://community.home-assistant.io/t/brmesh-app-bluetooth-lights/473486).
+
+Not affiliated with Broadlink or the BRmesh app. Names are used only to describe compatibility.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
+
+---
+
+## Deutsch
+
+Steuert BRmesh-/Broadlink-Fastcon-Bluetooth-Lampen **direkt über den Bluetooth-Adapter des Home-Assistant-Rechners**, ohne ESP32, ohne Cloud und ohne Gateway.
+
+**Funktionen:** eine Licht-Entität pro Lampe (an/aus, Helligkeit, RGB, Weiß), **Fastcon-Gruppen** (ein Paket schaltet alle Lampen eines Raums gleichzeitig) und eine Entität für alle Lampen, Einrichtung über die Oberfläche, keine zusätzlichen Abhängigkeiten.
+
+**Voraussetzungen:** Home Assistant mit BlueZ (z. B. Home Assistant OS) und ein eigener Bluetooth-Adapter in Reichweite der Lampen. ESPHome-Bluetooth-Proxys funktionieren nicht, dafür gibt es [esphome-fastcon](https://github.com/dennispg/esphome-fastcon).
+
+**Einrichtung:**
+1. **Einstellungen → Geräte & Dienste → Integration hinzufügen → BRmesh**
+2. **Mesh-Key:** 8 Hex-Zeichen, in einer BRmesh-Sicherung das Feld `Ctrlkey`
+3. **Lampen:** eine pro Zeile als `Adresse: Name`, z. B. `1: Küche 1`
+4. Optional unter **Konfigurieren**: Gruppen als `Nummer: Name = Adressen` (z. B. `3: Wohnzimmer = 8, 9, 10`). Die Maske schlägt Gruppen aus den Lampennamen vor. Danach einmalig die Aktion **`brmesh.assign_groups`** ausführen. Das überschreibt Gruppen aus der BRmesh-App.
+
+Die Lampen melden ihren Zustand nicht zurück. HA zeigt den zuletzt gesendeten Zustand an.

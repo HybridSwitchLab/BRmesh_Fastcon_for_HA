@@ -1,0 +1,12 @@
+{
+  "domain": "brmesh",
+  "name": "BRmesh (Broadlink Fastcon)",
+  "config_flow": true,
+  "codeowners": ["@HybridSwitchLab"],
+  "dependencies": ["bluetooth"],
+  "documentation": "https://github.com/HybridSwitchLab/ha-brmesh",
+  "iot_class": "assumed_state",
+  "issue_tracker": "https://github.com/HybridSwitchLab/ha-brmesh/issues",
+  "requirements": [],
+  "version": "0.2.0"
+}

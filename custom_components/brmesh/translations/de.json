@@ -1,0 +1,44 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "BRmesh (Broadlink Fastcon)",
+        "description": "Mesh-Key aus der BRmesh-App (8 Hex-Zeichen) und eine Lampe pro Zeile als `Adresse: Name`.",
+        "data": {
+          "mesh_key": "Mesh-Key",
+          "lights": "Lampen",
+          "adapter": "Bluetooth-Adapter"
+        }
+      }
+    },
+    "error": {
+      "invalid_key": "Der Mesh-Key muss aus 8 Hex-Zeichen bestehen.",
+      "invalid_lights": "Eine Lampe pro Zeile als `Adresse: Name`, Adresse 1–255."
+    },
+    "abort": {
+      "already_configured": "Dieses Mesh ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "lights": "Lampen (`Adresse: Name` pro Zeile)",
+          "duration_ms": "Sendedauer pro Befehl",
+          "groups": "Gruppen (`Nummer: Name = Adressen` pro Zeile, Nummern 1–192)",
+          "all_group": "Entität für alle Lampen (Gruppe 0)"
+        }
+      }
+    },
+    "error": {
+      "invalid_lights": "Eine Lampe pro Zeile als `Adresse: Name`, Adresse 1–255.",
+      "invalid_groups": "Eine Gruppe pro Zeile als `Nummer: Name = 8, 9, 10`, Nummer 1–192."
+    }
+  },
+  "services": {
+    "assign_groups": {
+      "name": "Gruppen zuweisen",
+      "description": "Schreibt die Gruppennummern einmalig in die Lampen."
+    }
+  }
+}

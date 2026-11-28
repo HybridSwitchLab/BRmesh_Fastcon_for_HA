@@ -1,0 +1,44 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "BRmesh (Broadlink Fastcon)",
+        "description": "Mesh key from the BRmesh app (8 hex characters) and one light per line as `address: name`.",
+        "data": {
+          "mesh_key": "Mesh key",
+          "lights": "Lights",
+          "adapter": "Bluetooth adapter"
+        }
+      }
+    },
+    "error": {
+      "invalid_key": "The mesh key must be 8 hex characters.",
+      "invalid_lights": "One light per line as `address: name`, address 1-255."
+    },
+    "abort": {
+      "already_configured": "This mesh is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "lights": "Lights (`address: name` per line)",
+          "duration_ms": "Send duration per command",
+          "groups": "Groups (`number: name = addresses` per line, numbers 1-192)",
+          "all_group": "Entity for all bulbs (group 0)"
+        }
+      }
+    },
+    "error": {
+      "invalid_lights": "One light per line as `address: name`, address 1-255.",
+      "invalid_groups": "One group per line as `number: name = 8, 9, 10`, number 1-192."
+    }
+  },
+  "services": {
+    "assign_groups": {
+      "name": "Assign groups",
+      "description": "Write the group numbers into the bulbs (one-off)."
+    }
+  }
+}

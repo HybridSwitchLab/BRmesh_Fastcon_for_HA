@@ -1,0 +1,10 @@
+# Lokale Daten mit Mesh-Key / Sicherungen: nie committen
+brmesh-ha-integration-brief.md
+BRMESH_BACKUP*
+*.brmesh-backup
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
