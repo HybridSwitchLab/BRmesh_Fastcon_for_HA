@@ -35,9 +35,19 @@ Manual: copy `custom_components/brmesh` into your `config/custom_components/` an
 
 ## How it works
 
-BRmesh bulbs listen for BLE advertisements whose manufacturer data carries a whitened, encrypted Fastcon packet. The bulbs only accept it when the advertisement starts with a Flags AD, which stock BlueZ puts at the end. This integration registers a *peripheral* advertisement while the adapter is briefly discoverable, so the **kernel** inserts the Flags AD first, without patching BlueZ. Details, sources and test vectors: [docs/protocol.md](docs/protocol.md) (German).
+BRmesh bulbs listen for BLE advertisements whose manufacturer data carries a whitened, encrypted Fastcon packet. The bulbs only accept it when the advertisement starts with a Flags AD, which stock BlueZ puts at the end. This integration registers a *peripheral* advertisement while the adapter is briefly discoverable, so the **kernel** inserts the Flags AD first, without patching BlueZ. Details: [docs/protocol-en.md](docs/protocol-en.md) (English summary) and [docs/protocol.md](docs/protocol.md) (full German version with source references and test vectors).
 
 The adapter is discoverable while commands are being sent and for 3 seconds afterwards.
+
+## Troubleshooting
+
+| Symptom | Check |
+|---|---|
+| No bulb reacts | Is the mesh key the backup's `Ctrlkey`? Does the BRmesh app still control the bulbs (re-pairing creates a new key)? Is the HA host's adapter within range (closed laptop lids and metal racks cost a lot)? |
+| Some commands are missed | Raise **Send duration** under *Configure* (default 500 ms, 100 ms works in the reference setup). |
+| A room group doesn't react, single bulbs do | Run `brmesh.assign_groups` again. The BRmesh app may have written its own group number into the bulbs. Try *BRmesh Alle* (group 0) first: if that works, group commands themselves are fine. |
+| State in HA is wrong | The bulbs send no feedback; changes made in the BRmesh app or by cutting power are not seen by HA. |
+| Is anything sent at all? | *Settings → Devices & services → BRmesh → Enable debug logging*. Each command is logged (`on air after … ms`) and also appended to `config/brmesh_timing.log` while debug logging is on. To see the packets over the air, use the sniffer in [tools/](tools/README.md). |
 
 ## Credits
 
@@ -66,3 +76,11 @@ Steuert BRmesh-/Broadlink-Fastcon-Bluetooth-Lampen **direkt über den Bluetooth-
 4. Optional unter **Konfigurieren**: Gruppen als `Nummer: Name = Adressen` (z. B. `3: Wohnzimmer = 8, 9, 10`). Die Maske schlägt Gruppen aus den Lampennamen vor. Danach einmalig die Aktion **`brmesh.assign_groups`** ausführen. Das überschreibt Gruppen aus der BRmesh-App.
 
 Die Lampen melden ihren Zustand nicht zurück. HA zeigt den zuletzt gesendeten Zustand an.
+
+**Fehlersuche:**
+- **Keine Lampe reagiert:** Ist der Key der `Ctrlkey` aus der Sicherung? Steuert die BRmesh-App die Lampen noch? Ist der Adapter in Reichweite?
+- **Befehle gehen verloren:** unter *Konfigurieren* die Sendedauer erhöhen.
+- **Eine Raumgruppe reagiert nicht:** `brmesh.assign_groups` erneut ausführen. Zuerst *BRmesh Alle* testen.
+- **Wird überhaupt gesendet?** Debug-Protokollierung der Integration einschalten (`config/brmesh_timing.log`) oder mit den Werkzeugen in [tools/](tools/README.md) mitlesen.
+
+Das Protokoll ist ausführlich in [docs/protocol.md](docs/protocol.md) beschrieben (englische Kurzfassung: [docs/protocol-en.md](docs/protocol-en.md)).
