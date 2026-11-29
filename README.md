@@ -52,6 +52,7 @@ You need a PC (Windows, Linux or macOS) with Bluetooth, close to your phone.
    ```
    python tools/sniff_all.py 120 -80 > capture.txt
    ```
+   `120` = seconds, `-80` = minimum signal strength in dBm (filters out distant devices; use `-90` if nothing shows up).
 5. While it runs, **switch one light on and off 3-4 times** in the BRmesh app, with the phone next to the PC.
 6. Read the key:
    ```
@@ -134,7 +135,7 @@ Die Lampen melden ihren Zustand nicht zurück. HA zeigt den zuletzt gesendeten Z
 1. [Python 3.10+](https://www.python.org/downloads/) installieren. Unter Windows *„Add python.exe to PATH“* anhaken.
 2. Dieses Repo herunterladen (*Code → Download ZIP*), entpacken und im Ordner ein Terminal öffnen.
 3. `pip install bleak`
-4. `python tools/sniff_all.py 120 -80 > capture.txt` starten, das lauscht 2 Minuten.
+4. `python tools/sniff_all.py 120 -80 > capture.txt` starten. `120` sind die Sekunden, `-80` ist die Mindest-Signalstärke in dBm: Sie blendet entfernte Geräte aus. Kommt nichts an, `-90` nehmen.
 5. Währenddessen in der BRmesh-App **eine Lampe 3–4-mal an- und ausschalten**, das Handy direkt neben dem PC.
 6. `python tools/decode_sniff.py capture.txt`: Die letzte Zeile zeigt den Key, z. B. `mesh key: 1a2b3c4d`.
 
