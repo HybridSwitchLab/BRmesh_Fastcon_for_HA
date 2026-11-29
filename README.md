@@ -35,23 +35,55 @@ Manual: copy `custom_components/brmesh` into your `config/custom_components/` an
 
 ## Finding the mesh key
 
-The BRmesh app creates one key per installation. Three ways to get it:
+The BRmesh app creates one key (8 hex characters) per installation. Right now you get it one of these ways. Automatic detection inside Home Assistant is planned, see [Roadmap](#roadmap).
 
-1. **Sniff one app command (easiest, Android and iOS).** Run the sniffer from [tools/](tools/README.md) on any PC with Bluetooth, switch a light a few times in the BRmesh app close to the PC, then run `decode_sniff.py` without a key. Every Fastcon command is zero-padded, and the padding is only XORed with the mesh key, so the key can be read straight from the packet:
+### Option A: listen to what the BRmesh app sends (recommended, Android and iOS)
+
+You need a PC (Windows, Linux or macOS) with Bluetooth, close to your phone.
+
+1. Install [Python 3.10+](https://www.python.org/downloads/). On Windows tick *"Add python.exe to PATH"*.
+2. Download this repository (*Code → Download ZIP*), unzip it and open a terminal in that folder.
+3. Install the Bluetooth library:
+   ```
+   pip install bleak
+   ```
+4. Start listening for 2 minutes:
    ```
    python tools/sniff_all.py 120 -80 > capture.txt
-   python tools/decode_sniff.py capture.txt
-   ...
-   mesh key: 1a2b3c4d  (12 of 13 packets agree)
    ```
-2. **Android + adb:** read it from `adb logcat` while toggling a light, see [esphome-fastcon](https://github.com/dennispg/esphome-fastcon#finding-your-mesh-key).
-3. **App backup (how we found it first):** the BRmesh app's backup file contains the key as `Ctrlkey`. Don't confuse it with the per-device `key` field: that is the default pairing key `5e367bc4` and won't control paired bulbs. The backup is encrypted by the app; this project does not ship a decryptor. Sniffing is simpler anyway.
+5. While it runs, **switch one light on and off 3-4 times** in the BRmesh app, with the phone next to the PC.
+6. Read the key:
+   ```
+   python tools/decode_sniff.py capture.txt
+   ```
+   The last line shows it, e.g. `mesh key: 1a2b3c4d  (12 of 13 packets agree)`.
+
+**Bonus: the light addresses.** Repeat steps 4-5 and switch each light once, in a known order. Then run `python tools/decode_sniff.py capture.txt <key>`. In the `inner=22XX…` / `inner=72XX…` column, `XX` is the light's address in hex (`0a` = 10).
+
+### Option B: from the BRmesh app backup
+
+This is how we found the key first.
+
+1. Create a backup in the BRmesh app and copy the file (`BRMESH_BACKUP<date>.json`) to your PC.
+2. The file is **not plain JSON**: it is Base64-encoded and AES-encrypted by the app. This project ships no decryptor. An AI assistant can help you decrypt your own file if you give it the file and ask for it. Remember that the backup contains your mesh key.
+3. In the decrypted text, the key is the field **`Ctrlkey`**. The `BleDv` list shows each light's `addr` (= address) and `name`.
+   Don't confuse it with the per-device field `key`: that is the default pairing key `5e367bc4` and won't control paired bulbs.
+
+### Option C: Android with adb
+
+Read it from `adb logcat` while toggling a light, see [esphome-fastcon](https://github.com/dennispg/esphome-fastcon#finding-your-mesh-key). Needs developer options and USB debugging on the phone.
 
 ## How it works
 
 BRmesh bulbs listen for BLE advertisements whose manufacturer data carries a whitened, encrypted Fastcon packet. The bulbs only accept it when the advertisement starts with a Flags AD, which stock BlueZ puts at the end. This integration registers a *peripheral* advertisement while the adapter is briefly discoverable, so the **kernel** inserts the Flags AD first, without patching BlueZ. Details: [docs/protocol-en.md](docs/protocol-en.md) (English summary) and [docs/protocol.md](docs/protocol.md) (full German version with source references and test vectors).
 
 The adapter is discoverable while commands are being sent and for 3 seconds afterwards.
+
+## Roadmap
+
+- **Automatic setup without a PC:** Home Assistant already listens to Bluetooth. The config flow will ask you to switch each light once in the BRmesh app and pick up the **mesh key and the light addresses** by itself. You then only enter names. Listening also works through ESPHome Bluetooth proxies.
+- Optional state sync: follow commands sent from the BRmesh app, so HA notices when you switch lights there.
+- Listing in the default store.
 
 ## Troubleshooting
 
@@ -85,11 +117,29 @@ Steuert BRmesh-/Broadlink-Fastcon-Bluetooth-Lampen **direkt über den Bluetooth-
 
 **Einrichtung:**
 1. **Einstellungen → Geräte & Dienste → Integration hinzufügen → BRmesh**
-2. **Mesh-Key:** 8 Hex-Zeichen. Wir haben ihn zuerst aus einer BRmesh-Sicherung gelesen (Feld `Ctrlkey`, nicht das Feld `key` der einzelnen Lampen). **Einfacher ist das Mitlesen:** Lauscher aus [tools/](tools/README.md) am PC starten, in der App ein paar Mal eine Lampe schalten, dann `python tools/decode_sniff.py capture.txt` ohne Key aufrufen. Das Skript zeigt den Mesh-Key an. Das klappt mit Android und iOS, ohne Sicherung und ohne `adb`.
+2. **Mesh-Key:** 8 Hex-Zeichen, siehe unten „Mesh-Key herausfinden“.
 3. **Lampen:** eine pro Zeile als `Adresse: Name`, z. B. `1: Küche 1`
 4. Optional unter **Konfigurieren**: Gruppen als `Nummer: Name = Adressen` (z. B. `3: Wohnzimmer = 8, 9, 10`). Die Maske schlägt Gruppen aus den Lampennamen vor. Danach einmalig die Aktion **`brmesh.assign_groups`** ausführen. Das überschreibt Gruppen aus der BRmesh-App.
 
 Die Lampen melden ihren Zustand nicht zurück. HA zeigt den zuletzt gesendeten Zustand an.
+
+**Mesh-Key herausfinden:**
+
+*Weg A, Mithören (empfohlen, Android und iOS).* Du brauchst einen PC mit Bluetooth in der Nähe des Handys.
+1. [Python 3.10+](https://www.python.org/downloads/) installieren. Unter Windows *„Add python.exe to PATH“* anhaken.
+2. Dieses Repo herunterladen (*Code → Download ZIP*), entpacken und im Ordner ein Terminal öffnen.
+3. `pip install bleak`
+4. `python tools/sniff_all.py 120 -80 > capture.txt` starten, das lauscht 2 Minuten.
+5. Währenddessen in der BRmesh-App **eine Lampe 3–4-mal an- und ausschalten**, das Handy direkt neben dem PC.
+6. `python tools/decode_sniff.py capture.txt`: Die letzte Zeile zeigt den Key, z. B. `mesh key: 1a2b3c4d`.
+
+Die Adressen der Lampen bekommst du so: jede Lampe einmal schalten und `decode_sniff.py capture.txt <key>` aufrufen. In `inner=22XX…` ist `XX` die Adresse in Hex (`0a` = 10).
+
+*Weg B, aus der Sicherung der App (so haben wir den Key zuerst gefunden).* In der BRmesh-App eine Sicherung erstellen (`BRMESH_BACKUP<Datum>.json`). Die Datei ist **kein lesbares JSON**, sondern Base64 und mit AES verschlüsselt. Ein Entschlüsselungsprogramm liefern wir nicht mit. Ein KI-Assistent kann dir helfen, deine eigene Datei zu entschlüsseln. Denk daran, dass darin dein Key steht. Im entschlüsselten Text ist der Key das Feld **`Ctrlkey`**, nicht `key`. Unter `BleDv` stehen Adressen (`addr`) und Namen.
+
+*Weg C, Android mit adb:* siehe [esphome-fastcon](https://github.com/dennispg/esphome-fastcon#finding-your-mesh-key).
+
+**Geplant:** HA soll Key und Lampen beim Einrichten **selbst mithören**. Du schaltest dann nur jede Lampe einmal in der App und vergibst Namen, ganz ohne PC.
 
 **Fehlersuche:**
 - **Keine Lampe reagiert:** Ist der Key der `Ctrlkey` aus der Sicherung? Steuert die BRmesh-App die Lampen noch? Ist der Adapter in Reichweite?
