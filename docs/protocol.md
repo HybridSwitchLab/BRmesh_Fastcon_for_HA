@@ -298,6 +298,13 @@ Mit `tools/sniff_all.py` (Windows/bleak) mitgeschnitten und mit `tools/decode_sn
 | Helligkeit ca. 41 % | `22 01 34` (**ohne** An-Bit) |
 | Helligkeit 100 % | `22 01 7f` (**ohne** An-Bit) |
 
+Weitere Befehle der App (Mitschnitt 28.11.2026, 15:11–15:14):
+
+| Aktion | Inner Payload | Deutung |
+|---|---|---|
+| App-Gruppe an / aus | `43 2a a8 fd 80` / `43 2a a8 fd 00` | Gruppenbefehl wie §3, Gruppe **253** (temporäre App-Gruppe) |
+| (automatisch) | `89 00 1a 0b 1c 06 0f 0e` | vermutlich **Uhrzeit-Sync**: Befehl 9, Länge 7, Ziel `00` (alle), 26-11-28, Wochentag 6 (Samstag), 15:14, gesendet um 15:14:40 |
+
 Farbbefehle senden die App immer mit `ff` (an, volle Helligkeit). Die Helligkeit stellt sie getrennt mit der Kurzform **ohne** Bit 7 ein, wie BM `Brightness()` (`BM mqtt2brMesh.py:428-433`). Weiß kennt die App nur als `7f 7f`, einen Regler für die Farbtemperatur gibt es bei diesen Spots offenbar nicht.
 
 ## 10. Offene Punkte

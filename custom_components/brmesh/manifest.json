@@ -4,9 +4,9 @@
   "config_flow": true,
   "codeowners": ["@HybridSwitchLab"],
   "dependencies": ["bluetooth"],
-  "documentation": "https://github.com/HybridSwitchLab/ha-brmesh",
+  "documentation": "https://github.com/HybridSwitchLab/BRmesh_Fastcon_for_HA",
   "iot_class": "assumed_state",
-  "issue_tracker": "https://github.com/HybridSwitchLab/ha-brmesh/issues",
+  "issue_tracker": "https://github.com/HybridSwitchLab/BRmesh_Fastcon_for_HA/issues",
   "requirements": [],
   "version": "0.2.0"
 }
