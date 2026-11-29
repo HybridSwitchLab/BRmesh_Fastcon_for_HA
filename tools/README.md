@@ -20,8 +20,11 @@ Hold the phone (or the HA host) close to the PC while recording. Very short adve
 ## decode_sniff.py: decrypt Fastcon packets
 
 ```
-python tools/decode_sniff.py capture.txt <mesh_key_hex>
+python tools/decode_sniff.py capture.txt              # find the mesh key
+python tools/decode_sniff.py capture.txt <mesh_key>   # decrypt with a known key
 ```
+
+**Without a key** it prints the key found in each packet (`mesh_key=`) and a majority vote at the end. This works because every inner payload is zero-padded to 12 bytes and the data part is only XORed with the mesh key. The last 4 encrypted bytes are therefore the key itself. A few command types (e.g. the app's time sync) fill those bytes, which is why the vote is taken over several packets. `safe_key_match=True` cross-checks the key's last byte against the packet header.
 
 For every Fastcon packet in a `sniff_all.py` capture, prints:
 

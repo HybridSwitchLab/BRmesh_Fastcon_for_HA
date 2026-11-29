@@ -29,9 +29,23 @@ Manual: copy `custom_components/brmesh` into your `config/custom_components/` an
 ## Setup
 
 1. **Settings → Devices & services → Add integration → BRmesh**
-2. **Mesh key**: 8 hex characters. In a BRmesh app backup it is the `Ctrlkey` field (not the per-device `key`, which is the default pairing key). See [esphome-fastcon](https://github.com/dennispg/esphome-fastcon#finding-your-mesh-key) for reading it with `adb logcat`.
+2. **Mesh key**: 8 hex characters, see [Finding the mesh key](#finding-the-mesh-key) below.
 3. **Lights**: one per line, `address: name`, e.g. `1: Kitchen 1`. Addresses are usually 1, 2, 3 … in the order the bulbs were added in the app.
 4. Optional, under **Configure**: groups (`number: name = addresses`, numbers 1-192), e.g. `1: Living room = 8, 9, 10`. Then run the action **`brmesh.assign_groups`** once to write the group numbers into the bulbs. This overwrites groups set up in the BRmesh app.
+
+## Finding the mesh key
+
+The BRmesh app creates one key per installation. Three ways to get it:
+
+1. **Sniff one app command (easiest, Android and iOS).** Run the sniffer from [tools/](tools/README.md) on any PC with Bluetooth, switch a light a few times in the BRmesh app close to the PC, then run `decode_sniff.py` without a key. Every Fastcon command is zero-padded, and the padding is only XORed with the mesh key, so the key can be read straight from the packet:
+   ```
+   python tools/sniff_all.py 120 -80 > capture.txt
+   python tools/decode_sniff.py capture.txt
+   ...
+   mesh key: 1a2b3c4d  (12 of 13 packets agree)
+   ```
+2. **Android + adb:** read it from `adb logcat` while toggling a light, see [esphome-fastcon](https://github.com/dennispg/esphome-fastcon#finding-your-mesh-key).
+3. **App backup (how we found it first):** the BRmesh app's backup file contains the key as `Ctrlkey`. Don't confuse it with the per-device `key` field: that is the default pairing key `5e367bc4` and won't control paired bulbs. The backup is encrypted by the app; this project does not ship a decryptor. Sniffing is simpler anyway.
 
 ## How it works
 
@@ -71,7 +85,7 @@ Steuert BRmesh-/Broadlink-Fastcon-Bluetooth-Lampen **direkt über den Bluetooth-
 
 **Einrichtung:**
 1. **Einstellungen → Geräte & Dienste → Integration hinzufügen → BRmesh**
-2. **Mesh-Key:** 8 Hex-Zeichen, in einer BRmesh-Sicherung das Feld `Ctrlkey`
+2. **Mesh-Key:** 8 Hex-Zeichen. Wir haben ihn zuerst aus einer BRmesh-Sicherung gelesen (Feld `Ctrlkey`, nicht das Feld `key` der einzelnen Lampen). **Einfacher ist das Mitlesen:** Lauscher aus [tools/](tools/README.md) am PC starten, in der App ein paar Mal eine Lampe schalten, dann `python tools/decode_sniff.py capture.txt` ohne Key aufrufen. Das Skript zeigt den Mesh-Key an. Das klappt mit Android und iOS, ohne Sicherung und ohne `adb`.
 3. **Lampen:** eine pro Zeile als `Adresse: Name`, z. B. `1: Küche 1`
 4. Optional unter **Konfigurieren**: Gruppen als `Nummer: Name = Adressen` (z. B. `3: Wohnzimmer = 8, 9, 10`). Die Maske schlägt Gruppen aus den Lampennamen vor. Danach einmalig die Aktion **`brmesh.assign_groups`** ausführen. Das überschreibt Gruppen aus der BRmesh-App.
 
