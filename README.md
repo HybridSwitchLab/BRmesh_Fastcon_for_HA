@@ -57,7 +57,7 @@ Not affiliated with Broadlink or the BRmesh app. Names are used only to describe
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). `fastcon.py` contains code ported from esphome-fastcon, see [LICENSES/esphome-fastcon-MIT.txt](LICENSES/esphome-fastcon-MIT.txt).
 
 ---
 
