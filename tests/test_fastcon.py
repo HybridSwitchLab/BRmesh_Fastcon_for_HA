@@ -59,6 +59,35 @@ def test_sequence_wraps():
     assert seqs[:3] == [0, 1, 2] and seqs[254] == 254 and seqs[255] == 1
 
 
+FAKE_KEY = bytes.fromhex("1a2b3c4d")
+
+
+@pytest.mark.parametrize("offset", [fc.OFFSET_WITH_FLAGS, fc.OFFSET_NO_FLAGS, 13, fc.OFFSET_UUID_NO_FLAGS])
+def test_find_packet_and_key(offset):
+    enc = fc.FastconEncoder(FAKE_KEY, offset)
+    for light in (1, 8, 14):
+        payload = enc.single(light, fc.light_color(100, 255, 0, 0))
+        body = fc.find_packet(payload)
+        assert body is not None
+        assert fc.key_from_body(body) == FAKE_KEY
+        inner = fc.inner_from_body(body, FAKE_KEY)
+        assert inner[:2] == bytes([0x72, light])
+
+
+def test_adv_candidates_manufacturer_and_uuids():
+    enc = fc.FastconEncoder(FAKE_KEY, 13)
+    enc.set_sequence(7)
+    payload = enc.single(3, fc.light_off())
+    # Android/ESP style: manufacturer data
+    assert fc.adv_candidates(None, {0xFFF0: payload}, []) == [payload]
+    # iOS style: 12 UUIDs (+1 filler) in order; raw AD keeps the order
+    uuids = fc.payload_to_uuids(payload) or []
+    raw = bytes([2, 1, 6, 1 + 26, 0x03]) + payload + b"\x18\x19"
+    assert payload + b"\x18\x19" in fc.adv_candidates(raw, {}, [])
+    assert fc.find_packet(fc.adv_candidates(None, {}, uuids)[0]) is not None
+    assert fc.find_packet(b"\x00" * 24) is None
+
+
 def test_payload_length_and_key():
     assert len(fc.FastconEncoder(KEY).single(14, fc.light_color(50, 1, 2, 3))) == 24
     assert fc.parse_mesh_key("5E36 7BC4") == KEY

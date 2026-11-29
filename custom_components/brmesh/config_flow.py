@@ -12,6 +12,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.selector import NumberSelector, NumberSelectorConfig, TextSelector, TextSelectorConfig
 
 from . import fastcon
+from .discovery import FastconCollector
 from .const import CONF_ADAPTER, CONF_ALL_GROUP, CONF_DURATION, CONF_GROUPS, CONF_LIGHTS, CONF_MESH_KEY, DEFAULT_ADAPTER, DEFAULT_DURATION, DOMAIN
 
 LIGHTS_SELECTOR = TextSelector(TextSelectorConfig(multiline=True))
@@ -73,7 +74,44 @@ def lights_to_text(lights: dict[str, str]) -> str:
 class BrmeshConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
+    def __init__(self) -> None:
+        self._collector = FastconCollector()
+        self._defaults: dict[str, str] = {}
+
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return self.async_show_menu(step_id="user", menu_options=["listen", "manual"])
+
+    async def async_step_listen(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Pick up the mesh key and light addresses from the BRmesh app's packets."""
+        self._collector.async_start(self.hass)
+        errors: dict[str, str] = {}
+        key = self._collector.key
+        lights, _groups = self._collector.lights_and_groups()
+        if user_input is not None:
+            if key is None:
+                errors["base"] = "nothing_heard"
+            else:
+                self._collector.async_stop()
+                self._defaults = {
+                    CONF_MESH_KEY: key.hex(),
+                    CONF_LIGHTS: "\n".join(f"{lid}: BRmesh {lid}" for lid in lights),
+                }
+                return await self.async_step_manual()
+        return self.async_show_form(
+            step_id="listen",
+            data_schema=vol.Schema({}),
+            errors=errors,
+            description_placeholders={
+                "packets": str(self._collector.packets),
+                "key": "✓" if key else "–",
+                "lights": ", ".join(map(str, lights)) or "–",
+            },
+        )
+
+    def async_remove(self) -> None:
+        self._collector.async_stop()
+
+    async def async_step_manual(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
             try:
@@ -93,11 +131,11 @@ class BrmeshConfigFlow(ConfigFlow, domain=DOMAIN):
                     options={CONF_LIGHTS: lights, CONF_DURATION: DEFAULT_DURATION},
                 )
         return self.async_show_form(
-            step_id="user",
+            step_id="manual",
             data_schema=vol.Schema(
                 {
-                    vol.Required(CONF_MESH_KEY): str,
-                    vol.Required(CONF_LIGHTS): LIGHTS_SELECTOR,
+                    vol.Required(CONF_MESH_KEY, default=self._defaults.get(CONF_MESH_KEY, vol.UNDEFINED)): str,
+                    vol.Required(CONF_LIGHTS, default=self._defaults.get(CONF_LIGHTS, vol.UNDEFINED)): LIGHTS_SELECTOR,
                     vol.Required(CONF_ADAPTER, default=DEFAULT_ADAPTER): str,
                 }
             ),

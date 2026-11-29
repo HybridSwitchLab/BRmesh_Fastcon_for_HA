@@ -3,7 +3,19 @@
     "step": {
       "user": {
         "title": "BRmesh (Broadlink Fastcon)",
-        "description": "Mesh-Key aus der BRmesh-App (8 Hex-Zeichen) und eine Lampe pro Zeile als `Adresse: Name`.",
+        "description": "Wie möchtest du deine Lampen einrichten?",
+        "menu_options": {
+          "listen": "Automatisch erkennen (Lampen in der BRmesh-App schalten)",
+          "manual": "Mesh-Key und Lampen von Hand eingeben"
+        }
+      },
+      "listen": {
+        "title": "Höre die BRmesh-App mit",
+        "description": "Öffne die **BRmesh-App** in der Nähe des Bluetooth-Adapters von Home Assistant (oder eines Bluetooth-Proxys) und **schalte jede Lampe einmal an und aus**. Dann auf *Absenden* tippen.\n\nEmpfangene Pakete: **{packets}** · Mesh-Key: **{key}** · Lampen: **{lights}**\n\n*Absenden* aktualisiert die Anzeige. Weiter geht es, sobald beim Key ✓ steht und alle Lampen aufgeführt sind."
+      },
+      "manual": {
+        "title": "BRmesh (Broadlink Fastcon)",
+        "description": "Mesh-Key aus der BRmesh-App (8 Hex-Zeichen) und eine Lampe pro Zeile als `Adresse: Name`. Erkannte Werte sind schon eingetragen, du vergibst nur noch Namen.",
         "data": {
           "mesh_key": "Mesh-Key",
           "lights": "Lampen",
@@ -13,7 +25,8 @@
     },
     "error": {
       "invalid_key": "Der Mesh-Key muss aus 8 Hex-Zeichen bestehen.",
-      "invalid_lights": "Eine Lampe pro Zeile als `Adresse: Name`, Adresse 1–255."
+      "invalid_lights": "Eine Lampe pro Zeile als `Adresse: Name`, Adresse 1–255.",
+      "nothing_heard": "Noch keine BRmesh-Pakete empfangen. Schalte in der BRmesh-App ein paar Mal eine Lampe in der Nähe des Bluetooth-Adapters und tippe dann noch einmal auf Absenden."
     },
     "abort": {
       "already_configured": "Dieses Mesh ist bereits eingerichtet."

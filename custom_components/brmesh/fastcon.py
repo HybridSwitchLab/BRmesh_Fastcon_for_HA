@@ -123,6 +123,61 @@ def rf_payload(body: bytes, whitening_offset: int = OFFSET_WITH_FLAGS) -> bytes:
     return whiten(raw, skip=whitening_offset)
 
 
+# ---- receiving: find Fastcon packets in advertisements (key discovery) ----
+
+RF_HEAD = bytes(_rev8(b) for b in RF_HEADER + FASTCON_ADDRESS[::-1])
+_UUID16_BASE = "-0000-1000-8000-00805f9b34fb"
+
+
+def find_packet(data: bytes, skips=range(8, 19)) -> bytes | None:
+    """Return the encrypted 16-byte body if `data` holds a CRC-valid Fastcon packet.
+
+    `data` starts where the Fastcon bytes start (after F0 FF, or the UUID list). The
+    whitening position is unknown (10, 12, 13 or 15 in practice), so a small range is tried.
+    """
+    for skip in skips:
+        r = whiten(data, skip=skip)
+        i = r.find(RF_HEAD)
+        if i >= 0 and len(r) >= i + 24:
+            body = r[i + 6 : i + 22]
+            if crc16(FASTCON_ADDRESS, body) == r[i + 22] | r[i + 23] << 8:
+                return body
+    return None
+
+
+def key_from_body(body: bytes) -> bytes:
+    """Inner payloads are zero-padded and the last 4 bytes are almost always zero, so the
+    last 4 encrypted bytes are the mesh key (take a majority over several packets)."""
+    return body[12:16]
+
+
+def inner_from_body(body: bytes, key: bytes) -> bytes:
+    return bytes(x ^ key[j & 3] for j, x in enumerate(body[4:16]))
+
+
+def adv_candidates(
+    raw: bytes | None, manufacturer_data: dict[int, bytes], service_uuids: list[str]
+) -> list[bytes]:
+    """Byte strings that may carry a Fastcon packet: manufacturer data 0xFFF0 (Android app,
+    ESP32) or a 16-bit service UUID list (iOS app). Raw advertising data keeps the UUID order."""
+    out: list[bytes] = []
+    if raw:
+        i = 0
+        while i + 1 < len(raw) and raw[i]:
+            length, ad_type, value = raw[i], raw[i + 1], raw[i + 2 : i + 1 + raw[i]]
+            if ad_type == 0xFF and value[:2] == b"\xf0\xff":
+                out.append(value[2:])
+            elif ad_type in (0x02, 0x03) and len(value) >= 24:
+                out.append(value)
+            i += 1 + length
+    if (mfr := manufacturer_data.get(MANUFACTURER_ID)) is not None and len(mfr) >= 24:
+        out.append(mfr)
+    u16 = [u[4:8] for u in service_uuids if u.startswith("0000") and u.endswith(_UUID16_BASE)]
+    if len(u16) >= 12:
+        out.append(b"".join(bytes.fromhex(u)[::-1] for u in u16))
+    return out
+
+
 # ---- light data (docs/protocol.md section 2) ----
 
 

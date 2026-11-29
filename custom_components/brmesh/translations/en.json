@@ -3,7 +3,19 @@
     "step": {
       "user": {
         "title": "BRmesh (Broadlink Fastcon)",
-        "description": "Mesh key from the BRmesh app (8 hex characters) and one light per line as `address: name`.",
+        "description": "How do you want to set up your lights?",
+        "menu_options": {
+          "listen": "Detect automatically (switch lights in the BRmesh app)",
+          "manual": "Enter mesh key and lights manually"
+        }
+      },
+      "listen": {
+        "title": "Listening to the BRmesh app",
+        "description": "Open the **BRmesh app** near your Home Assistant Bluetooth adapter (or a Bluetooth proxy) and **switch each light on and off once**, then press *Submit*.\n\nPackets heard: **{packets}** · mesh key: **{key}** · lights: **{lights}**\n\nPress *Submit* to refresh. Continue once the key shows ✓ and all lights are listed."
+      },
+      "manual": {
+        "title": "BRmesh (Broadlink Fastcon)",
+        "description": "Mesh key from the BRmesh app (8 hex characters) and one light per line as `address: name`. Detected values are pre-filled: just give your lights names.",
         "data": {
           "mesh_key": "Mesh key",
           "lights": "Lights",
@@ -13,7 +25,8 @@
     },
     "error": {
       "invalid_key": "The mesh key must be 8 hex characters.",
-      "invalid_lights": "One light per line as `address: name`, address 1-255."
+      "invalid_lights": "One light per line as `address: name`, address 1-255.",
+      "nothing_heard": "No BRmesh packets heard yet. Switch a light in the BRmesh app a few times close to the Bluetooth adapter, then submit again."
     },
     "abort": {
       "already_configured": "This mesh is already configured."

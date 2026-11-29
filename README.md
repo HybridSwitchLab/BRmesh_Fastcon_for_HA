@@ -30,13 +30,15 @@ Not listed in the store yet, so searching won't find it. Install it via link or 
 ## Setup
 
 1. **Settings → Devices & services → Add integration → BRmesh**
-2. **Mesh key**: 8 hex characters, see [Finding the mesh key](#finding-the-mesh-key) below.
-3. **Lights**: one per line, `address: name`, e.g. `1: Kitchen 1`. Addresses are usually 1, 2, 3 … in the order the bulbs were added in the app.
+2. Choose **Detect automatically**. Open the BRmesh app near the HA Bluetooth adapter (or a Bluetooth proxy) and **switch each light on and off once**. Press *Submit* to refresh: the dialog shows the packets heard, whether the mesh key was found (✓) and the light addresses.
+3. Continue: mesh key and lights are pre-filled. **Give your lights names** (the app doesn't send them, only addresses), e.g. `1: Kitchen 1`.
+
+Prefer to type it in? Choose **Enter manually** and see [Finding the mesh key](#finding-the-mesh-key).
 4. Optional, under **Configure**: groups (`number: name = addresses`, numbers 1-192), e.g. `1: Living room = 8, 9, 10`. Then run the action **`brmesh.assign_groups`** once to write the group numbers into the bulbs. This overwrites groups set up in the BRmesh app.
 
 ## Finding the mesh key
 
-The BRmesh app creates one key (8 hex characters) per installation. Right now you get it one of these ways. Automatic detection inside Home Assistant is planned, see [Roadmap](#roadmap).
+The BRmesh app creates one key (8 hex characters) per installation. **Normally you don't need this section:** *Detect automatically* in the config flow finds the key and the lights by itself. The ways below are for manual setup or for other projects such as esphome-fastcon.
 
 ### Option A: listen to what the BRmesh app sends (recommended, Android and iOS)
 
@@ -83,7 +85,7 @@ The adapter is discoverable while commands are being sent and for 3 seconds afte
 
 ## Roadmap
 
-- **Automatic setup without a PC:** Home Assistant already listens to Bluetooth. The config flow will ask you to switch each light once in the BRmesh app and pick up the **mesh key and the light addresses** by itself. You then only enter names. Listening also works through ESPHome Bluetooth proxies.
+- ~~Automatic setup without a PC~~ done in 0.3.0: *Detect automatically* in the config flow.
 - Optional state sync: follow commands sent from the BRmesh app, so HA notices when you switch lights there.
 - Listing in the default store.
 
@@ -123,7 +125,10 @@ Steuert BRmesh-/Broadlink-Fastcon-Bluetooth-Lampen **direkt über den Bluetooth-
 
 **Einrichtung:**
 1. **Einstellungen → Geräte & Dienste → Integration hinzufügen → BRmesh**
-2. **Mesh-Key:** 8 Hex-Zeichen, siehe unten „Mesh-Key herausfinden“.
+2. **„Automatisch erkennen“** wählen. Die BRmesh-App in der Nähe des Bluetooth-Adapters (oder eines Proxys) öffnen und **jede Lampe einmal an- und ausschalten**. *Absenden* aktualisiert die Anzeige mit Paketen, Mesh-Key (✓) und Lampenadressen.
+3. Weiter: Key und Lampen sind schon eingetragen, du **vergibst nur noch Namen**. Die App sendet keine Namen, nur Adressen.
+
+Lieber von Hand? **„Von Hand eingeben“** wählen, den Key findest du dann wie unten beschrieben.
 3. **Lampen:** eine pro Zeile als `Adresse: Name`, z. B. `1: Küche 1`
 4. Optional unter **Konfigurieren**: Gruppen als `Nummer: Name = Adressen` (z. B. `3: Wohnzimmer = 8, 9, 10`). Die Maske schlägt Gruppen aus den Lampennamen vor. Danach einmalig die Aktion **`brmesh.assign_groups`** ausführen. Das überschreibt Gruppen aus der BRmesh-App.
 
@@ -145,7 +150,7 @@ Die Adressen der Lampen bekommst du so: jede Lampe einmal schalten und `decode_s
 
 *Weg C, Android mit adb:* siehe [esphome-fastcon](https://github.com/dennispg/esphome-fastcon#finding-your-mesh-key).
 
-**Geplant:** HA soll Key und Lampen beim Einrichten **selbst mithören**. Du schaltest dann nur jede Lampe einmal in der App und vergibst Namen, ganz ohne PC.
+**Seit 0.3.0 erledigt HA das selbst** („Automatisch erkennen“ beim Einrichten). Die Wege oben brauchst du nur für die Einrichtung von Hand oder für andere Projekte wie esphome-fastcon.
 
 **Fehlersuche:**
 - **Keine Lampe reagiert:** Ist der Key der `Ctrlkey` aus der Sicherung? Steuert die BRmesh-App die Lampen noch? Ist der Adapter in Reichweite?
