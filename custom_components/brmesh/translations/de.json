@@ -40,7 +40,8 @@
           "duration_ms": "Sendedauer pro Befehl",
           "groups": "Gruppen (`Nummer: Name = Adressen` pro Zeile, Nummern 1–192)",
           "all_group": "Entität für alle Lampen (Gruppe 0)"
-        }
+        },
+        "description": "Die Gruppen werden beim Speichern automatisch in die Lampen geschrieben (etwa 1 s pro Lampe, deren Gruppe sich geändert hat). Gruppen aus der BRmesh-App werden für diese Lampen ersetzt. Eine Lampe kann nur in einer Gruppe sein."
       }
     },
     "error": {
@@ -50,8 +51,8 @@
   },
   "services": {
     "assign_groups": {
-      "name": "Gruppen zuweisen",
-      "description": "Schreibt die Gruppennummern einmalig in die Lampen."
+      "name": "Gruppen erneut zuweisen",
+      "description": "Schreibt die eingestellten Gruppennummern noch einmal in alle Lampen, z. B. nachdem Gruppen in der BRmesh-App geändert wurden."
     }
   }
 }

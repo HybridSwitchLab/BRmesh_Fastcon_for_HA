@@ -40,7 +40,8 @@
           "duration_ms": "Send duration per command",
           "groups": "Groups (`number: name = addresses` per line, numbers 1-192)",
           "all_group": "Entity for all bulbs (group 0)"
-        }
+        },
+        "description": "Groups are written into the bulbs automatically when you save (about 1 s per bulb whose group changed). This replaces groups set up in the BRmesh app for those bulbs. A bulb can only be in one group."
       }
     },
     "error": {
@@ -50,8 +51,8 @@
   },
   "services": {
     "assign_groups": {
-      "name": "Assign groups",
-      "description": "Write the group numbers into the bulbs (one-off)."
+      "name": "Assign groups again",
+      "description": "Rewrite the configured group numbers into all bulbs, e.g. after changing groups in the BRmesh app."
     }
   }
 }

@@ -34,6 +34,7 @@ class BrmeshController:
         self._pending: dict[int, tuple[bytes, int, bool, int]] = {}
         self.lights: dict[int, object] = {}  # light_id -> BrmeshLight, for group mirroring
         self.groups: list = []  # BrmeshGroupLight entities
+        self._assigned: dict[str, int] = {}  # light_id -> group number written into the bulb
         self._queued_at: dict[int, float] = {}
         self._timing: list[str] = []
         self._wake = asyncio.Event()
@@ -41,6 +42,7 @@ class BrmeshController:
 
     async def async_start(self) -> None:
         saved = await self._store.async_load()
+        self._assigned = dict((saved or {}).get("assigned", {}))
         if saved and "sequence" in saved:
             seq = saved["sequence"] + SEQ_MARGIN
         else:
@@ -51,12 +53,28 @@ class BrmeshController:
     async def async_stop(self) -> None:
         if self._task:
             self._task.cancel()
-        await self._store.async_save({"sequence": self._enc._sequence})
+        await self._store.async_save(self._data())
         try:
             await self._adv.release_discoverable()
         except (AdvertiseError, OSError):
             pass
         self._adv.close()
+
+    def _data(self) -> dict:
+        return {"sequence": self._enc._sequence, "assigned": self._assigned}
+
+    def sync_groups(self, desired: dict[int, int], force: bool = False) -> int:
+        """Write group numbers into bulbs whose group changed (0 = no group). Returns count."""
+        count = 0
+        for lid in sorted(set(desired) | {int(k) for k in self._assigned}):
+            gid = desired.get(lid, 0)
+            if force or self._assigned.get(str(lid), 0) != gid:
+                self.queue_set_group(lid, gid)
+                self._assigned[str(lid)] = gid
+                count += 1
+        if count:
+            self._store.async_delay_save(self._data, 10)
+        return count
 
     def _write_timing(self, lines: list[str]) -> None:
         with open(self.hass.config.path("brmesh_timing.log"), "a", encoding="utf-8") as fh:
@@ -106,7 +124,7 @@ class BrmeshController:
                 if self._timing:  # debug only: readable via the config share
                     lines, self._timing = self._timing, []
                     await self.hass.async_add_executor_job(self._write_timing, lines)
-                self._store.async_delay_save(lambda: {"sequence": self._enc._sequence}, 10)
+                self._store.async_delay_save(self._data, 10)
                 # Linger: follow-ups go out at once and skip the ~200 ms discoverable toggle
                 try:
                     await asyncio.wait_for(self._wake.wait(), LINGER_S)

@@ -34,7 +34,7 @@ Not listed in the store yet, so searching won't find it. Install it via link or 
 3. Continue: mesh key and lights are pre-filled. **Give your lights names** (the app doesn't send them, only addresses), e.g. `1: Kitchen 1`.
 
 Prefer to type it in? Choose **Enter manually** and see [Finding the mesh key](#finding-the-mesh-key).
-4. Optional, under **Configure**: groups (`number: name = addresses`, numbers 1-192), e.g. `1: Living room = 8, 9, 10`. Then run the action **`brmesh.assign_groups`** once to write the group numbers into the bulbs. This overwrites groups set up in the BRmesh app.
+4. Optional, under **Configure**: groups (`number: name = addresses`, numbers 1-192), e.g. `1: Living room = 8, 9, 10`. The suggestion is pre-filled from your light names. On save, the group numbers are **written into the bulbs automatically** (only for bulbs whose group changed). This overwrites groups set up in the BRmesh app.
 
 ## Finding the mesh key
 
@@ -95,7 +95,7 @@ The adapter is discoverable while commands are being sent and for 3 seconds afte
 |---|---|
 | No bulb reacts | Is the mesh key the backup's `Ctrlkey`? Does the BRmesh app still control the bulbs (re-pairing creates a new key)? Is the HA host's adapter within range (closed laptop lids and metal racks cost a lot)? |
 | Some commands are missed | Raise **Send duration** under *Configure* (default 500 ms, 100 ms works in the reference setup). |
-| A room group doesn't react, single bulbs do | Run `brmesh.assign_groups` again. The BRmesh app may have written its own group number into the bulbs. Try *BRmesh Alle* (group 0) first: if that works, group commands themselves are fine. |
+| A room group doesn't react, single bulbs do | Run the action `brmesh.assign_groups` (rewrites all group numbers). The BRmesh app may have written its own group number into the bulbs, or a bulb missed the assignment. Try *BRmesh Alle* (group 0) first: if that works, group commands themselves are fine. |
 | State in HA is wrong | The bulbs send no feedback; changes made in the BRmesh app or by cutting power are not seen by HA. |
 | Is anything sent at all? | *Settings → Devices & services → BRmesh → Enable debug logging*. Each command is logged (`on air after … ms`) and also appended to `config/brmesh_timing.log` while debug logging is on. To see the packets over the air, use the sniffer in [tools/](tools/README.md). |
 
@@ -130,7 +130,7 @@ Steuert BRmesh-/Broadlink-Fastcon-Bluetooth-Lampen **direkt über den Bluetooth-
 
 Lieber von Hand? **„Von Hand eingeben“** wählen, den Key findest du dann wie unten beschrieben.
 3. **Lampen:** eine pro Zeile als `Adresse: Name`, z. B. `1: Küche 1`
-4. Optional unter **Konfigurieren**: Gruppen als `Nummer: Name = Adressen` (z. B. `3: Wohnzimmer = 8, 9, 10`). Die Maske schlägt Gruppen aus den Lampennamen vor. Danach einmalig die Aktion **`brmesh.assign_groups`** ausführen. Das überschreibt Gruppen aus der BRmesh-App.
+4. Optional unter **Konfigurieren**: Gruppen als `Nummer: Name = Adressen` (z. B. `3: Wohnzimmer = 8, 9, 10`). Die Maske schlägt Gruppen aus den Lampennamen vor. Beim Speichern werden die Gruppennummern **automatisch in die Lampen geschrieben**, nur bei Lampen, deren Gruppe sich geändert hat. Das überschreibt Gruppen aus der BRmesh-App.
 
 Die Lampen melden ihren Zustand nicht zurück. HA zeigt den zuletzt gesendeten Zustand an.
 
