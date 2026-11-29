@@ -43,6 +43,30 @@ The whitening only lines up if the packet sits at the position it was computed f
 
 Stock BlueZ serialises its own Flags AD after all other data (`src/shared/ad.c`, `bt_ad_generate`). That's why earlier attempts needed a patched BlueZ. But when a *peripheral* advertisement carries no Flags of its own and the adapter is discoverable, BlueZ asks the kernel to add them (`MGMT_ADV_FLAG_DISCOV`), and the kernel writes them **before** the advertising data (`net/bluetooth/eir.c`, `eir_create_adv_data`). This integration uses exactly that. It keeps the adapter discoverable while commands are queued and for 3 seconds afterwards.
 
+## Reading the mesh key from the app backup (how we did it)
+
+We don't publish the app's key, but the method is easy to reproduce with your own copy of the app:
+
+1. Get the BRmesh APK (Android package `com.brgd.brblmesh`) and open it in a decompiler such as [jadx](https://github.com/skylot/jadx).
+2. Search for the string `BRMESH_BACKUP` (the backup file name prefix) and the class `AESOperator`. It uses `AES/CBC/PKCS5Padding` with a **16-character key defined as a string constant** in that class. That constant is the key you need.
+3. The backup file `BRMESH_BACKUP<yyyyMMddhhmmss>.json` is Base64 text, not JSON. Decode it and decrypt it with AES-128-CBC:
+   ```python
+   import base64
+   from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+
+   APP_KEY = b"................"  # the 16-character constant from AESOperator
+
+   data = base64.b64decode(open("BRMESH_BACKUP....json").read().strip())
+   plain = Cipher(algorithms.AES(APP_KEY), modes.CBC(bytes(16))).decryptor().update(data)
+   plain = plain[16:]            # we didn't recover the IV: only the first 16-byte block is garbled
+   plain = plain[:-plain[-1]]    # strip PKCS#7 padding
+   print(plain.decode("utf-8", "replace"))
+   ```
+   With CBC, a wrong IV only garbles the first block, and the fields you need come much later.
+4. In the decrypted JSON, **`Ctrlkey`** is the mesh key. `BleDv[]` lists each light with `addr` (address), `name` and `groupId`. The per-device `key` field is the default pairing key `5e367bc4`, not the mesh key.
+
+Sniffing (README, option A) gives the same mesh key without any of this.
+
 ## Timing (reference setup)
 
 - registering an advertisement with BlueZ: 6-9 ms

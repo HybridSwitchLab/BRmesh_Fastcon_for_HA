@@ -307,6 +307,15 @@ Weitere Befehle der App (Mitschnitt 28.11.2026, 15:11–15:14):
 
 Farbbefehle senden die App immer mit `ff` (an, volle Helligkeit). Die Helligkeit stellt sie getrennt mit der Kurzform **ohne** Bit 7 ein, wie BM `Brightness()` (`BM mqtt2brMesh.py:428-433`). Weiß kennt die App nur als `7f 7f`, einen Regler für die Farbtemperatur gibt es bei diesen Spots offenbar nicht.
 
+## 9b. Mesh-Key aus der Sicherung der App (so haben wir es gemacht)
+
+Den App-Schlüssel veröffentlichen wir nicht. Der Weg lässt sich mit der eigenen App aber leicht nachvollziehen:
+
+1. Das BRmesh-APK (Android-Paket `com.brgd.brblmesh`) mit einem Decompiler wie [jadx](https://github.com/skylot/jadx) öffnen.
+2. Nach dem String `BRMESH_BACKUP` (Präfix des Dateinamens) und der Klasse `AESOperator` suchen. Sie verwendet `AES/CBC/PKCS5Padding` mit einem **16 Zeichen langen Schlüssel, der als String-Konstante** in der Klasse steht. Diese Konstante ist der gesuchte Schlüssel.
+3. Die Datei `BRMESH_BACKUP<yyyyMMddhhmmss>.json` ist Base64-Text, kein JSON. Dekodieren und mit AES-128-CBC entschlüsseln. Das Python-Beispiel steht in [protocol-en.md](protocol-en.md#reading-the-mesh-key-from-the-app-backup-how-we-did-it). Den IV haben wir nicht ermittelt. Bei CBC macht ein falscher IV nur den ersten 16-Byte-Block unlesbar, die gesuchten Felder stehen weiter hinten.
+4. Im entschlüsselten JSON ist **`Ctrlkey`** der Mesh-Key. `BleDv[]` enthält je Lampe `addr` (Adresse), `name` und `groupId`. Das Feld `key` der Lampen ist der Standard-Anlernschlüssel `5e367bc4`, nicht der Mesh-Key.
+
 ## 10. Offene Punkte
 
 | Punkt | Wie klären |
