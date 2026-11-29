@@ -65,7 +65,7 @@ You need a PC (Windows, Linux or macOS) with Bluetooth, close to your phone.
 This is how we found the key first.
 
 1. Create a backup in the BRmesh app and copy the file (`BRMESH_BACKUP<date>.json`) to your PC.
-2. The file is **not plain JSON**: it is Base64-encoded and AES-encrypted by the app. This project ships no decryptor. An AI assistant can help you decrypt your own file if you give it the file and ask for it. Remember that the backup contains your mesh key.
+2. The file is **not plain JSON**: it is Base64-encoded and AES-encrypted with a key built into the app. We found that key by analysing the app and decrypted our own backup with it. We deliberately **don't publish the app's key or a decryptor**: it is the vendor's, and it would open every user's backup. If you know how to analyse an Android app, or get an AI assistant to help you with your own file, this way works. Otherwise use Option A, which gives you the same key. Remember that the backup contains your mesh key.
 3. In the decrypted text, the key is the field **`Ctrlkey`**. The `BleDv` list shows each light's `addr` (= address) and `name`.
    Don't confuse it with the per-device field `key`: that is the default pairing key `5e367bc4` and won't control paired bulbs.
 
@@ -135,7 +135,7 @@ Die Lampen melden ihren Zustand nicht zurück. HA zeigt den zuletzt gesendeten Z
 
 Die Adressen der Lampen bekommst du so: jede Lampe einmal schalten und `decode_sniff.py capture.txt <key>` aufrufen. In `inner=22XX…` ist `XX` die Adresse in Hex (`0a` = 10).
 
-*Weg B, aus der Sicherung der App (so haben wir den Key zuerst gefunden).* In der BRmesh-App eine Sicherung erstellen (`BRMESH_BACKUP<Datum>.json`). Die Datei ist **kein lesbares JSON**, sondern Base64 und mit AES verschlüsselt. Ein Entschlüsselungsprogramm liefern wir nicht mit. Ein KI-Assistent kann dir helfen, deine eigene Datei zu entschlüsseln. Denk daran, dass darin dein Key steht. Im entschlüsselten Text ist der Key das Feld **`Ctrlkey`**, nicht `key`. Unter `BleDv` stehen Adressen (`addr`) und Namen.
+*Weg B, aus der Sicherung der App (so haben wir den Key zuerst gefunden).* In der BRmesh-App eine Sicherung erstellen (`BRMESH_BACKUP<Datum>.json`). Die Datei ist **kein lesbares JSON**, sondern Base64 und mit einem in der App eingebauten Schlüssel per AES verschlüsselt. Wir haben diesen Schlüssel durch Analyse der App gefunden und damit unsere eigene Sicherung entschlüsselt. **Den App-Schlüssel und ein Entschlüsselungsprogramm veröffentlichen wir bewusst nicht**: Er gehört dem Hersteller und würde die Sicherungen aller Nutzer öffnen. Wer sich mit der Analyse von Android-Apps auskennt oder sich von einem KI-Assistenten bei der eigenen Datei helfen lässt, kommt so ans Ziel. Für alle anderen ist Weg A einfacher und liefert denselben Key. Denk daran, dass in der Sicherung dein Key steht. Im entschlüsselten Text ist der Key das Feld **`Ctrlkey`**, nicht `key`. Unter `BleDv` stehen Adressen (`addr`) und Namen.
 
 *Weg C, Android mit adb:* siehe [esphome-fastcon](https://github.com/dennispg/esphome-fastcon#finding-your-mesh-key).
 
