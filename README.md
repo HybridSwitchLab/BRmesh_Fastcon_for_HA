@@ -22,9 +22,10 @@ Control BRmesh / Broadlink Fastcon Bluetooth lights **directly from the Bluetoot
 
 ## Installation
 
-Marketplace / HACS: add this repository as a custom repository (category *Integration*), install **BRmesh (Broadlink Fastcon)**, restart Home Assistant.
+Not listed in the store yet, so searching won't find it. Install it via link or by hand:
 
-Manual: copy `custom_components/brmesh` into your `config/custom_components/` and restart.
+- **Via link:** in the Marketplace use *Add from link* (HACS: *Custom repositories*) with `https://github.com/HybridSwitchLab/BRmesh_Fastcon_for_HA`, type *Integration*. Install **BRmesh (Broadlink Fastcon)** and restart Home Assistant.
+- **By hand:** copy `custom_components/brmesh` into your `config/custom_components/` and restart.
 
 ## Setup
 
@@ -114,6 +115,10 @@ Steuert BRmesh-/Broadlink-Fastcon-Bluetooth-Lampen **direkt über den Bluetooth-
 **Funktionen:** eine Licht-Entität pro Lampe (an/aus, Helligkeit, RGB, Weiß), **Fastcon-Gruppen** (ein Paket schaltet alle Lampen eines Raums gleichzeitig) und eine Entität für alle Lampen, Einrichtung über die Oberfläche, keine zusätzlichen Abhängigkeiten.
 
 **Voraussetzungen:** Home Assistant mit BlueZ (z. B. Home Assistant OS) und ein eigener Bluetooth-Adapter in Reichweite der Lampen. ESPHome-Bluetooth-Proxys funktionieren nicht, dafür gibt es [esphome-fastcon](https://github.com/dennispg/esphome-fastcon).
+
+**Installation:** Noch nicht im Store gelistet, die Suche findet sie also nicht. Installieren geht per Link oder von Hand:
+- **Per Link:** im Marketplace über *Add from link* (bei HACS: *Benutzerdefinierte Repositories*) mit `https://github.com/HybridSwitchLab/BRmesh_Fastcon_for_HA`, Typ *Integration*. Installieren und HA neu starten.
+- **Von Hand:** den Ordner `custom_components/brmesh` nach `config/custom_components/` kopieren und HA neu starten.
 
 **Einrichtung:**
 1. **Einstellungen → Geräte & Dienste → Integration hinzufügen → BRmesh**
