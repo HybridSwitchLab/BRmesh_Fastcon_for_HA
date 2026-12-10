@@ -53,6 +53,14 @@ def test_light_data():
     assert fc.brightness_to_fastcon(1) == 1
 
 
+def test_light_color_temp():
+    assert fc.light_color_temp(127, 2700) == bytes.fromhex("ff000000ff00")  # full warm
+    assert fc.light_color_temp(127, 6500) == bytes.fromhex("ff00000000ff")  # full cold
+    assert fc.light_color_temp(127, 4600) == bytes.fromhex("ff0000007f80")  # neutral midpoint
+    assert fc.light_color_temp(64, 2000) == bytes.fromhex("c0000000ff00")   # clamped below min
+    assert fc.light_color_temp(64, 7000) == bytes.fromhex("c000000000ff")   # clamped above max
+
+
 def test_sequence_wraps():
     enc = fc.FastconEncoder(KEY)
     seqs = [enc._next_sequence() for _ in range(257)]

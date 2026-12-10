@@ -13,7 +13,18 @@ from homeassistant.helpers.selector import NumberSelector, NumberSelectorConfig,
 
 from . import fastcon
 from .discovery import FastconCollector
-from .const import CONF_ADAPTER, CONF_ALL_GROUP, CONF_DURATION, CONF_GROUPS, CONF_LIGHTS, CONF_MESH_KEY, DEFAULT_ADAPTER, DEFAULT_DURATION, DOMAIN
+from .const import (
+    CONF_ADAPTER,
+    CONF_ALL_GROUP,
+    CONF_COLOR_TEMP,
+    CONF_DURATION,
+    CONF_GROUPS,
+    CONF_LIGHTS,
+    CONF_MESH_KEY,
+    DEFAULT_ADAPTER,
+    DEFAULT_DURATION,
+    DOMAIN,
+)
 
 LIGHTS_SELECTOR = TextSelector(TextSelectorConfig(multiline=True))
 DURATION_SELECTOR = NumberSelector(NumberSelectorConfig(min=50, max=3000, step=10, unit_of_measurement="ms"))
@@ -166,6 +177,7 @@ class BrmeshOptionsFlow(OptionsFlow):
                         CONF_LIGHTS: lights,
                         CONF_GROUPS: groups,
                         CONF_ALL_GROUP: user_input[CONF_ALL_GROUP],
+                        CONF_COLOR_TEMP: user_input[CONF_COLOR_TEMP],
                         CONF_DURATION: int(user_input[CONF_DURATION]),
                     }
                 )
@@ -180,6 +192,7 @@ class BrmeshOptionsFlow(OptionsFlow):
                         default=groups_to_text(opts.get(CONF_GROUPS) or suggest_groups(opts.get(CONF_LIGHTS, {}))),
                     ): LIGHTS_SELECTOR,
                     vol.Required(CONF_ALL_GROUP, default=opts.get(CONF_ALL_GROUP, True)): bool,
+                    vol.Required(CONF_COLOR_TEMP, default=opts.get(CONF_COLOR_TEMP, False)): bool,
                     vol.Required(CONF_DURATION, default=opts.get(CONF_DURATION, DEFAULT_DURATION)): DURATION_SELECTOR,
                 }
             ),

@@ -39,7 +39,8 @@
           "lights": "Lampen (`Adresse: Name` pro Zeile)",
           "duration_ms": "Sendedauer pro Befehl",
           "groups": "Gruppen (`Nummer: Name = Adressen` pro Zeile, Nummern 1–192)",
-          "all_group": "Entität für alle Lampen (Gruppe 0)"
+          "all_group": "Entität für alle Lampen (Gruppe 0)",
+          "color_temp": "Farbtemperatur (Warm-/Kaltweiß)"
         },
         "description": "Die Gruppen werden beim Speichern automatisch in die Lampen geschrieben (etwa 1 s pro Lampe, deren Gruppe sich geändert hat). Gruppen aus der BRmesh-App werden für diese Lampen ersetzt. Eine Lampe kann nur in einer Gruppe sein."
       }
