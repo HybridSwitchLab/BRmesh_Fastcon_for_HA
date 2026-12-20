@@ -39,7 +39,8 @@
           "lights": "Lights (`address: name` per line)",
           "duration_ms": "Send duration per command",
           "groups": "Groups (`number: name = addresses` per line, numbers 1-192)",
-          "all_group": "Entity for all bulbs (group 0)"
+          "all_group": "Entity for all bulbs (group 0)",
+          "color_temp": "Color temperature (warm/cold white)"
         },
         "description": "Groups are written into the bulbs automatically when you save (about 1 s per bulb whose group changed). This replaces groups set up in the BRmesh app for those bulbs. A bulb can only be in one group."
       }

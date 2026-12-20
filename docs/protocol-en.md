@@ -23,6 +23,7 @@ The bulbs don't use a BLE stack. They receive the raw 2.4 GHz bit stream and syn
 | brightness (1-127), no on bit | `22 <light> <b>` |
 | colour | `72 <light> <80\|b> <blue> <red> <green> 00 00` |
 | white | `72 <light> <80\|b> 00 00 00 7f 7f` |
+| color temperature (warm/cold white) | `72 <light> <80\|b> 00 00 00 <warm> <cold>` (`ff 00` = warm, `00 ff` = cold) |
 | group on / off | `43 2a a8 <group> 80` / `... 00` (group 0 = all, 253-255 = app temporary groups) |
 | write a group number into a bulb | `21 <light> <group>`, forward bit clear (from esphome-fastcon) |
 | time sync (probably) | `89 00 <yy> <mm> <dd> <weekday> <hh> <mm>` |

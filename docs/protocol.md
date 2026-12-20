@@ -60,7 +60,7 @@ Die Reihenfolge ist **B, R, G**, nicht RGB (`EF :267-272`, KD §10).
 - **RGB:** Bytes 1–3 = Farbwert × 255, Bytes 4–5 = 0
 - **Weiß-Modus (App-Mitschnitt):** `ff 00 00 00 7f 7f` bei voller Helligkeit, also Byte 4 = Byte 5 = `0x7f` und RGB = 0 (`EF :252-259`, KD §11)
 - **Kalt-/Warmweiß:** Byte 4/5 = Warm/Kalt × 255 (`EF :274-278`)
-- **Farbtemperatur in Mired 153…500:** linear, 153 → (warm `0xff`, kalt `0x00`), 500 → (warm `0x00`, kalt `0xff`) (`EF :280-299`). ⚠️ Das wirkt vertauscht, denn 153 Mired ist kalt. Für unsere Spots („RGB + Neutralweiß 5000 K“) ist das egal, falls sie nur eine Weißstufe haben (siehe §10).
+- **Farbtemperatur:** Byte 4 = Warmweiß (`ff 00` = warm, z. B. 2700 K), Byte 5 = Kaltweiß (`00 ff` = kalt, z. B. 6500 K), auf realen Warm-/Kaltweiß-Lampen bestätigt. Hinweis: In `EF :280-299` ist die Mired-Interpolation (153…500) tatsächlich vertauscht (153 Mired ist kalt, sendet dort aber `ff 00`).
 
 **Verhalten wie die App** (`EF fastcon_light.cpp:148-176`, README „Fastcon Light“): Ein- und Ausschalten mit unveränderter Helligkeit sendet nur die Kurzform. Eine Änderung der Helligkeit oder Farbe sendet die Langform, weil manche Lampen eine reine Helligkeitsänderung ignorieren. Ohne bekannte Farbe (z. B. direkt nach dem Start) wird nur die Kurzform gesendet, sonst würde die Lampe „schwarz“ leuchten (`EF fastcon_controller.cpp:261-264`).
 
@@ -322,6 +322,6 @@ Den App-Schlüssel veröffentlichen wir nicht. Der Weg lässt sich mit der eigen
 |---|---|
 | ~~Mesh-Key: Lampen-`key` (= Standard-/Anlern-Key) oder `Ctrlkey`?~~ Geklärt: der **`Ctrlkey`** der Sicherung ist der Mesh-Key | Mitschnitt der App |
 | ~~Whitening-Offset 12 über BlueZ ohne Flags~~ Geht nicht, Flags müssen vorne stehen (§9) | Test mit Lampe 1 |
-| Weiß: nur `7f 7f` (eine Weißstufe) oder echte Kalt/Warm-Kanäle? | Test: `…00 00 00 ff 00` und `…00 00 00 00 ff` |
+| ~~Weiß: nur `7f 7f` (eine Weißstufe) oder echte Kalt/Warm-Kanäle?~~ Geklärt: bei Lampen mit Farbtemperatur steuert Byte 4 Warmweiß (`ff 00`) und Byte 5 Kaltweiß (`00 ff`) | Test mit Warm-/Kaltweiß-Lampen |
 | Prüfen die Lampen die Sequenznummer (Duplikate, Neustart von HA)? | Test: denselben Befehl zweimal, HA neu starten |
 | Gruppen aus der Sicherung (`groupId`) für gleichzeitiges Schalten? | später, §3 |

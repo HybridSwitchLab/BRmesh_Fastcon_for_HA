@@ -202,9 +202,26 @@ def light_color(
     return bytes([0x80 | max(1, min(127, brightness)), blue, red, green, warm, cold])
 
 
+MIN_COLOR_TEMP_KELVIN = 2700
+MAX_COLOR_TEMP_KELVIN = 6500
+
+
 def light_white(brightness: int) -> bytes:
     """White mode as captured from the app (ff 00 00 00 7f 7f at full brightness)."""
     return light_color(brightness, 0, 0, 0, 0x7F, 0x7F)
+
+
+def light_color_temp(
+    brightness: int,
+    kelvin: int,
+    min_kelvin: int = MIN_COLOR_TEMP_KELVIN,
+    max_kelvin: int = MAX_COLOR_TEMP_KELVIN,
+) -> bytes:
+    """Warm/cold white mix: warm (byte 4) at min_kelvin, cold (byte 5) at max_kelvin."""
+    clamped = max(min_kelvin, min(max_kelvin, kelvin))
+    cold = round((clamped - min_kelvin) * 255 / (max_kelvin - min_kelvin))
+    warm = 255 - cold
+    return light_color(brightness, 0, 0, 0, warm, cold)
 
 
 def single_inner(light_id: int, light_data: bytes) -> bytes:
