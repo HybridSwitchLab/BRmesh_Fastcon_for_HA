@@ -42,7 +42,10 @@
           "all_group": "Entity for all bulbs (group 0)",
           "color_temp": "Color temperature (warm/cold white)"
         },
-        "description": "Groups are written into the bulbs automatically when you save (about 1 s per bulb whose group changed). This replaces groups set up in the BRmesh app for those bulbs. A bulb can only be in one group."
+        "description": "Groups are written into the bulbs automatically when you save (about 1 s per bulb whose group changed). This replaces groups set up in the BRmesh app for those bulbs. A bulb can only be in one group.",
+        "data_description": {
+          "color_temp": "Only for bulbs with separate warm and cold white LEDs. RGB bulbs with a single white LED don't react to the white tones. Contributed and tested on warm/cold bulbs by Marco Carvalho; not tested by the maintainer."
+        }
       }
     },
     "error": {

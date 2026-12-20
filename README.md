@@ -35,6 +35,7 @@ Not listed in the store yet, so searching won't find it. Install it via link or 
 
 Prefer to type it in? Choose **Enter manually** and see [Finding the mesh key](#finding-the-mesh-key).
 4. Optional, under **Configure**: groups (`number: name = addresses`, numbers 1-192), e.g. `1: Living room = 8, 9, 10`. The suggestion is pre-filled from your light names. On save, the group numbers are **written into the bulbs automatically** (only for bulbs whose group changed). This overwrites groups set up in the BRmesh app.
+5. Optional: **Color temperature (warm/cold white)** replaces the single white mode with a warm/cold slider. Only for bulbs with separate warm and cold white LEDs; RGB bulbs with one white LED don't react to the white tones. Contributed by Marco Carvalho and tested on his warm/cold bulbs, **not tested by the maintainer** (our bulbs have only one white LED).
 
 ## Finding the mesh key
 
@@ -131,6 +132,7 @@ Steuert BRmesh-/Broadlink-Fastcon-Bluetooth-Lampen **direkt über den Bluetooth-
 Lieber von Hand? **„Von Hand eingeben“** wählen, den Key findest du dann wie unten beschrieben.
 3. **Lampen:** eine pro Zeile als `Adresse: Name`, z. B. `1: Küche 1`
 4. Optional unter **Konfigurieren**: Gruppen als `Nummer: Name = Adressen` (z. B. `3: Wohnzimmer = 8, 9, 10`). Die Maske schlägt Gruppen aus den Lampennamen vor. Beim Speichern werden die Gruppennummern **automatisch in die Lampen geschrieben**, nur bei Lampen, deren Gruppe sich geändert hat. Das überschreibt Gruppen aus der BRmesh-App.
+5. Optional: **Farbtemperatur (Warm-/Kaltweiß)** ersetzt den einfachen Weiß-Modus durch einen Regler von warm bis kalt. Nur für Lampen mit getrennten Warm- und Kaltweiß-LEDs; RGB-Lampen mit einer Weiß-LED reagieren nicht auf die Weißtöne. Beigetragen von Marco Carvalho und an seinen Lampen getestet, **vom Maintainer nicht getestet** (unsere Lampen haben nur eine Weiß-LED).
 
 Die Lampen melden ihren Zustand nicht zurück. HA zeigt den zuletzt gesendeten Zustand an.
 
