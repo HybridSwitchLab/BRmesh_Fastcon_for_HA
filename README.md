@@ -2,8 +2,6 @@
 
 Control BRmesh / Broadlink Fastcon Bluetooth lights **directly from the Bluetooth adapter of your Home Assistant host**: no ESP32, no cloud, no gateway.
 
-*Deutsch: siehe [unten](#deutsch).*
-
 > **Status: early / beta.** Tested with one installation (12 RGB+white spots, Home Assistant OS 18, Intel laptop adapter). Feedback welcome.
 
 ## Features
@@ -109,55 +107,3 @@ Not affiliated with Broadlink or the BRmesh app. Names are used only to describe
 ## License
 
 MIT, see [LICENSE](LICENSE). `fastcon.py` contains code ported from esphome-fastcon, see [LICENSES/esphome-fastcon-MIT.txt](LICENSES/esphome-fastcon-MIT.txt).
-
----
-
-## Deutsch
-
-Steuert BRmesh-/Broadlink-Fastcon-Bluetooth-Lampen **direkt über den Bluetooth-Adapter des Home-Assistant-Rechners**, ohne ESP32, ohne Cloud und ohne Gateway.
-
-**Funktionen:** eine Licht-Entität pro Lampe (an/aus, Helligkeit, RGB, Weiß), **Fastcon-Gruppen** (ein Paket schaltet alle Lampen eines Raums gleichzeitig) und eine Entität für alle Lampen, Einrichtung über die Oberfläche, keine zusätzlichen Abhängigkeiten.
-
-**Voraussetzungen:** Home Assistant mit BlueZ (z. B. Home Assistant OS) und ein eigener Bluetooth-Adapter in Reichweite der Lampen. ESPHome-Bluetooth-Proxys funktionieren nicht, dafür gibt es [esphome-fastcon](https://github.com/dennispg/esphome-fastcon).
-
-**Installation:** Noch nicht im Store gelistet, die Suche findet sie also nicht. Installieren geht per Link oder von Hand:
-- **Per Link:** im Marketplace über *Add from link* (bei HACS: *Benutzerdefinierte Repositories*) mit `https://github.com/HybridSwitchLab/BRmesh_Fastcon_for_HA`, Typ *Integration*. Installieren und HA neu starten.
-- **Von Hand:** den Ordner `custom_components/brmesh` nach `config/custom_components/` kopieren und HA neu starten.
-
-**Einrichtung:**
-1. **Einstellungen → Geräte & Dienste → Integration hinzufügen → BRmesh**
-2. **„Automatisch erkennen“** wählen. Die BRmesh-App in der Nähe des Bluetooth-Adapters (oder eines Proxys) öffnen und **jede Lampe einmal an- und ausschalten**. *Absenden* aktualisiert die Anzeige mit Paketen, Mesh-Key (✓) und Lampenadressen.
-3. Weiter: Key und Lampen sind schon eingetragen, du **vergibst nur noch Namen**. Die App sendet keine Namen, nur Adressen.
-
-Lieber von Hand? **„Von Hand eingeben“** wählen, den Key findest du dann wie unten beschrieben.
-3. **Lampen:** eine pro Zeile als `Adresse: Name`, z. B. `1: Küche 1`
-4. Optional unter **Konfigurieren**: Gruppen als `Nummer: Name = Adressen` (z. B. `3: Wohnzimmer = 8, 9, 10`). Die Maske schlägt Gruppen aus den Lampennamen vor. Beim Speichern werden die Gruppennummern **automatisch in die Lampen geschrieben**, nur bei Lampen, deren Gruppe sich geändert hat. Das überschreibt Gruppen aus der BRmesh-App.
-5. Optional: **Farbtemperatur (Warm-/Kaltweiß)** ersetzt den einfachen Weiß-Modus durch einen Regler von warm bis kalt. Nur für Lampen mit getrennten Warm- und Kaltweiß-LEDs; RGB-Lampen mit einer Weiß-LED reagieren nicht auf die Weißtöne. Beigetragen von Marco Carvalho und an seinen Lampen getestet, **vom Maintainer nicht getestet** (unsere Lampen haben nur eine Weiß-LED).
-
-Die Lampen melden ihren Zustand nicht zurück. HA zeigt den zuletzt gesendeten Zustand an.
-
-**Mesh-Key herausfinden:**
-
-*Weg A, Mithören (empfohlen, Android und iOS).* Du brauchst einen PC mit Bluetooth in der Nähe des Handys.
-1. [Python 3.10+](https://www.python.org/downloads/) installieren. Unter Windows *„Add python.exe to PATH“* anhaken.
-2. Dieses Repo herunterladen (*Code → Download ZIP*), entpacken und im Ordner ein Terminal öffnen.
-3. `pip install bleak`
-4. `python tools/sniff_all.py 120 -80 > capture.txt` starten. `120` sind die Sekunden, `-80` ist die Mindest-Signalstärke in dBm: Sie blendet entfernte Geräte aus. Kommt nichts an, `-90` nehmen.
-5. Währenddessen in der BRmesh-App **eine Lampe 3–4-mal an- und ausschalten**, das Handy direkt neben dem PC.
-6. `python tools/decode_sniff.py capture.txt`: Die letzte Zeile zeigt den Key, z. B. `mesh key: 1a2b3c4d`.
-
-Die Adressen der Lampen bekommst du so: jede Lampe einmal schalten und `decode_sniff.py capture.txt <key>` aufrufen. In `inner=22XX…` ist `XX` die Adresse in Hex (`0a` = 10).
-
-*Weg B, aus der Sicherung der App (so haben wir den Key zuerst gefunden).* In der BRmesh-App eine Sicherung erstellen (`BRMESH_BACKUP<Datum>.json`). Die Datei ist **kein lesbares JSON**, sondern Base64 und mit einem in der App eingebauten Schlüssel per AES verschlüsselt. Wir haben diesen Schlüssel durch Analyse der App gefunden und damit unsere eigene Sicherung entschlüsselt. **Den App-Schlüssel und ein Entschlüsselungsprogramm veröffentlichen wir bewusst nicht**: Er gehört dem Hersteller und würde die Sicherungen aller Nutzer öffnen. Wie du den App-Schlüssel selbst findest und die Datei entschlüsselst, steht Schritt für Schritt in [docs/protocol.md §9b](docs/protocol.md), mit einem kurzen Python-Beispiel in [protocol-en.md](docs/protocol-en.md#reading-the-mesh-key-from-the-app-backup-how-we-did-it). Ist dir das zu technisch, nimm Weg A, der liefert denselben Key. Denk daran, dass in der Sicherung dein Key steht. Im entschlüsselten Text ist der Key das Feld **`Ctrlkey`**, nicht `key`. Unter `BleDv` stehen Adressen (`addr`) und Namen.
-
-*Weg C, Android mit adb:* siehe [esphome-fastcon](https://github.com/dennispg/esphome-fastcon#finding-your-mesh-key).
-
-**Seit 0.3.0 erledigt HA das selbst** („Automatisch erkennen“ beim Einrichten). Die Wege oben brauchst du nur für die Einrichtung von Hand oder für andere Projekte wie esphome-fastcon.
-
-**Fehlersuche:**
-- **Keine Lampe reagiert:** Ist der Key der `Ctrlkey` aus der Sicherung? Steuert die BRmesh-App die Lampen noch? Ist der Adapter in Reichweite?
-- **Befehle gehen verloren:** unter *Konfigurieren* die Sendedauer erhöhen.
-- **Eine Raumgruppe reagiert nicht:** `brmesh.assign_groups` erneut ausführen. Zuerst *BRmesh Alle* testen.
-- **Wird überhaupt gesendet?** Debug-Protokollierung der Integration einschalten (`config/brmesh_timing.log`) oder mit den Werkzeugen in [tools/](tools/README.md) mitlesen.
-
-Das Protokoll ist ausführlich in [docs/protocol.md](docs/protocol.md) beschrieben (englische Kurzfassung: [docs/protocol-en.md](docs/protocol-en.md)).
