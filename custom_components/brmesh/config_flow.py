@@ -37,6 +37,7 @@ def parse_lights(text: str) -> dict[str, str]:
 def parse_groups(text: str) -> dict[str, dict]:
     """'1: Wohnzimmer = 8, 9, 10' per line; group numbers 1-192 (193-255 reserved by the app)."""
     groups: dict[str, dict] = {}
+    taken: set[int] = set()  # a bulb stores only one group number
     for line in (text or "").splitlines():
         if not line.strip():
             continue
@@ -46,6 +47,9 @@ def parse_groups(text: str) -> dict[str, dict]:
         members = sorted({int(x) for x in re.split(r"[,;\s]+", m.group(3).strip()) if x})
         if not members or any(not 1 <= x <= 255 for x in members):
             raise ValueError(line)
+        if str(int(m.group(1))) in groups or taken.intersection(members):
+            raise ValueError(line)
+        taken.update(members)
         groups[str(int(m.group(1)))] = {"name": m.group(2), "members": members}
     return groups
 
@@ -170,15 +174,14 @@ class BrmeshOptionsFlow(OptionsFlow):
                     }
                 )
         opts = self.config_entry.options
+        # suggest rooms only until groups were saved once; an emptied field stays empty
+        groups = opts[CONF_GROUPS] if CONF_GROUPS in opts else suggest_groups(opts.get(CONF_LIGHTS, {}))
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema(
                 {
                     vol.Required(CONF_LIGHTS, default=lights_to_text(opts.get(CONF_LIGHTS, {}))): LIGHTS_SELECTOR,
-                    vol.Optional(
-                        CONF_GROUPS,
-                        default=groups_to_text(opts.get(CONF_GROUPS) or suggest_groups(opts.get(CONF_LIGHTS, {}))),
-                    ): LIGHTS_SELECTOR,
+                    vol.Optional(CONF_GROUPS, description={"suggested_value": groups_to_text(groups)}): LIGHTS_SELECTOR,
                     vol.Required(CONF_ALL_GROUP, default=opts.get(CONF_ALL_GROUP, True)): bool,
                     vol.Required(CONF_DURATION, default=opts.get(CONF_DURATION, DEFAULT_DURATION)): DURATION_SELECTOR,
                 }

@@ -46,7 +46,7 @@
     },
     "error": {
       "invalid_lights": "One light per line as `address: name`, address 1-255.",
-      "invalid_groups": "One group per line as `number: name = 8, 9, 10`, number 1-192."
+      "invalid_groups": "One group per line as `number: name = 8, 9, 10`, number 1-192. Each number and each light only once."
     }
   },
   "services": {

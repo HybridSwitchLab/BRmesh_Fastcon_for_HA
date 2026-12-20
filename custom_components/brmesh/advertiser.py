@@ -75,6 +75,7 @@ class FastconAdvertiser:
         self._lock = asyncio.Lock()
         self._ids = itertools.count()
         self._held: bool | None = None  # previous Discoverable value while held
+        self._pairable = False  # Pairable was on and is switched off while held
         self.last_register_s = 0.0
 
     async def hold_discoverable(self) -> None:
@@ -84,13 +85,27 @@ class FastconAdvertiser:
         bus = await self._get_bus()
         self._held = bool(await self._adapter_prop(bus, "Discoverable"))
         if not self._held:
+            await self._block_pairing(bus)
             await self._adapter_prop(bus, "Discoverable", True)
             await asyncio.sleep(0.2)
 
     async def release_discoverable(self) -> None:
         held, self._held = self._held, None
         if held is False:
-            await self._adapter_prop(await self._get_bus(), "Discoverable", False)
+            bus = await self._get_bus()
+            await self._adapter_prop(bus, "Discoverable", False)
+            if self._pairable:
+                await self._adapter_prop(bus, "Pairable", True)
+                self._pairable = False
+
+    async def _block_pairing(self, bus: MessageBus) -> None:
+        """Nobody nearby should pair while the adapter is visible. Not needed for sending."""
+        try:
+            if await self._adapter_prop(bus, "Pairable"):
+                self._pairable = True
+                await self._adapter_prop(bus, "Pairable", False)
+        except AdvertiseError as err:
+            _LOGGER.debug("Pairing stays possible: %s", err)
 
     async def _get_bus(self) -> MessageBus:
         if self._bus is None or not self._bus.connected:

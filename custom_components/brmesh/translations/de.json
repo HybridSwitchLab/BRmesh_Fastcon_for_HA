@@ -46,7 +46,7 @@
     },
     "error": {
       "invalid_lights": "Eine Lampe pro Zeile als `Adresse: Name`, Adresse 1–255.",
-      "invalid_groups": "Eine Gruppe pro Zeile als `Nummer: Name = 8, 9, 10`, Nummer 1–192."
+      "invalid_groups": "Eine Gruppe pro Zeile als `Nummer: Name = 8, 9, 10`, Nummer 1–192. Jede Nummer und jede Lampe nur einmal."
     }
   },
   "services": {

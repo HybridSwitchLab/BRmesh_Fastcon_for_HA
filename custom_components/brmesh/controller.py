@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import random
 import time
@@ -36,6 +37,8 @@ class BrmeshController:
         self.groups: list = []  # BrmeshGroupLight entities
         self._assigned: dict[str, int] = {}  # light_id -> group number written into the bulb
         self._queued_at: dict[int, float] = {}
+        self._writing: dict[int, int] = {}  # queue key -> group number not yet sent
+        self._failed: dict[int, tuple] = {}  # group writes to repeat after the next success
         self._timing: list[str] = []
         self._wake = asyncio.Event()
         self._task: asyncio.Task | None = None
@@ -53,6 +56,8 @@ class BrmeshController:
     async def async_stop(self) -> None:
         if self._task:
             self._task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await self._task  # let a running send clean up first
         await self._store.async_save(self._data())
         try:
             await self._adv.release_discoverable()
@@ -70,10 +75,7 @@ class BrmeshController:
             gid = desired.get(lid, 0)
             if force or self._assigned.get(str(lid), 0) != gid:
                 self.queue_set_group(lid, gid)
-                self._assigned[str(lid)] = gid
                 count += 1
-        if count:
-            self._store.async_delay_save(self._data, 10)
         return count
 
     def _write_timing(self, lines: list[str]) -> None:
@@ -81,7 +83,8 @@ class BrmeshController:
             fh.write("\n".join(lines) + "\n")
 
     def _put(self, key: int, item: tuple[bytes, int, bool, int]) -> None:
-        """Newest command per key wins; it keeps its place in the queue."""
+        """Newest command per key wins and moves to the end, so the order of commands holds."""
+        self._pending.pop(key, None)
         self._pending[key] = item
         self._queued_at.setdefault(key, time.monotonic())
         self._wake.set()
@@ -97,8 +100,30 @@ class BrmeshController:
         self._put(GROUP_KEY + group_id, (fastcon.group_inner(group_id, light_data), 0, True, 0))
 
     def queue_set_group(self, light_id: int, group_id: int) -> None:
-        """Write a group number into a bulb (one-off setup; sent longer to be safe)."""
+        """Write a group number into a bulb (one-off setup; sent longer to be safe).
+
+        It only counts as assigned once it has actually been sent."""
+        self._failed.pop(SET_GROUP_KEY + light_id, None)
+        self._writing[SET_GROUP_KEY + light_id] = group_id
         self._put(SET_GROUP_KEY + light_id, (fastcon.set_group_inner(light_id, group_id), light_id, False, 1000))
+
+    def _drop_pending(self) -> None:
+        """Forget outdated light commands, keep group writes for later."""
+        for key, item in self._pending.items():
+            if (group := self._writing.pop(key, None)) is not None:
+                self._failed[key] = (item, group)
+        self._pending.clear()
+        self._queued_at.clear()
+
+    def _retry_group_writes(self) -> None:
+        failed, self._failed = self._failed, {}
+        for key, (item, group) in failed.items():
+            self._writing[key] = group
+            self._put(key, item)
+
+    def refresh_groups(self) -> None:
+        for group in self.groups:
+            group.refresh()
 
     async def _worker(self) -> None:
         while True:
@@ -108,12 +133,21 @@ class BrmeshController:
                 await self._adv.hold_discoverable()
                 while self._pending:
                     key = next(iter(self._pending))
-                    inner, light_id, forward, min_ms = self._pending.pop(key)
+                    inner, light_id, forward, min_ms = item = self._pending.pop(key)
+                    group = self._writing.pop(key, None)
                     payload = self._enc.encode(inner, light_id, forward)
                     t0 = time.monotonic()
                     queued = self._queued_at.pop(key, t0)
                     duration = max(self.duration_ms, min_ms)
-                    await self._adv.send(payload, duration, ADV_INTERVAL_MS, None, replica=True)
+                    try:
+                        await self._adv.send(payload, duration, ADV_INTERVAL_MS, None, replica=True)
+                    except Exception:
+                        if group is not None and key not in self._pending:
+                            self._failed[key] = (item, group)
+                        raise
+                    if group is not None:
+                        self._assigned[str(light_id)] = group
+                    self._retry_group_writes()
                     if _LOGGER.isEnabledFor(logging.DEBUG):
                         msg = "key %s inner %s: on air after %.0f ms (queue %.0f ms, register %.0f ms)" % (
                             key, inner.hex(), (t0 - queued + self._adv.last_register_s) * 1000,
@@ -131,12 +165,13 @@ class BrmeshController:
                     continue
                 except TimeoutError:
                     await self._adv.release_discoverable()
-            except (AdvertiseError, OSError) as err:
-                _LOGGER.error("Sending failed: %s", err)
-                self._pending.clear()
+            except Exception as err:  # the worker must survive, else no light reacts anymore
+                _LOGGER.error("Sending failed: %s", err, exc_info=not isinstance(err, (AdvertiseError, OSError)))
+                self._drop_pending()
                 try:
                     await self._adv.release_discoverable()
-                except (AdvertiseError, OSError):
+                except Exception:  # noqa: BLE001
                     pass
+                self._adv.close()  # start over with a fresh D-Bus connection
             if self._pending:
                 self._wake.set()

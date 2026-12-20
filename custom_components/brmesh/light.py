@@ -59,6 +59,10 @@ class _BrmeshBase(LightEntity, RestoreEntity):
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
+        await self._restore()
+        self._controller.refresh_groups()
+
+    async def _restore(self) -> None:
         if (last := await self.async_get_last_state()) is None:
             return
         self._attr_is_on = last.state == STATE_ON
@@ -77,7 +81,7 @@ class _BrmeshBase(LightEntity, RestoreEntity):
         elif ATTR_BRIGHTNESS in kwargs:
             self._attr_brightness = kwargs[ATTR_BRIGHTNESS]
         level = fastcon.brightness_to_fastcon(self._attr_brightness or 255)
-        was_on = self._attr_is_on
+        was_on = self._was_on()
         self._attr_is_on = True
         if ATTR_RGB_COLOR in kwargs:
             self._attr_color_mode = ColorMode.RGB
@@ -90,12 +94,21 @@ class _BrmeshBase(LightEntity, RestoreEntity):
             return bytes([level])  # brightness only, without the on bit (as the app does)
         return fastcon.light_on(level)
 
-    def mirror(self, source: _BrmeshBase) -> None:
-        """Take over the state a group command just set (nothing is sent)."""
+    def _was_on(self) -> bool:
+        """True if a brightness-only command is enough."""
+        return self._attr_is_on
+
+    def _copy(self, source: _BrmeshBase, brightness: bool, color: bool) -> None:
         self._attr_is_on = source.is_on
-        self._attr_brightness = source.brightness
-        self._attr_color_mode = source.color_mode
-        self._attr_rgb_color = source.rgb_color
+        if brightness:
+            self._attr_brightness = source.brightness
+        if color:
+            self._attr_color_mode = source.color_mode
+            self._attr_rgb_color = source.rgb_color
+
+    def mirror(self, source: _BrmeshBase, brightness: bool, color: bool) -> None:
+        """Take over what a group command just set (nothing is sent)."""
+        self._copy(source, brightness, color)
         self.async_write_ha_state()
 
 
@@ -108,15 +121,19 @@ class BrmeshLight(_BrmeshBase):
     async def async_turn_on(self, **kwargs: Any) -> None:
         self._controller.queue(self._light_id, self._apply_turn_on(kwargs))
         self.async_write_ha_state()
+        self._controller.refresh_groups()
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         self._attr_is_on = False
         self._controller.queue(self._light_id, fastcon.light_off())
         self.async_write_ha_state()
+        self._controller.refresh_groups()
 
 
 class BrmeshGroupLight(_BrmeshBase):
-    """Fastcon group: one broadcast, all member bulbs change at the same moment."""
+    """Fastcon group: one broadcast, all member bulbs change at the same moment.
+
+    Its state follows the member lights: on as soon as one of them is on."""
 
     def __init__(
         self, controller: BrmeshController, entry_id: str, group_id: int, name: str, members: list[int]
@@ -127,22 +144,35 @@ class BrmeshGroupLight(_BrmeshBase):
         self._attr_extra_state_attributes = {"group_id": group_id, "members": members}
         controller.groups.append(self)
 
-    def _send(self, data: bytes) -> None:
-        self._controller.queue_group(self._group_id, data, self._members)
+    def _lights(self) -> list[BrmeshLight]:
+        found = (self._controller.lights.get(lid) for lid in self._members)
+        return [light for light in found if light is not None and light.hass]
+
+    def _was_on(self) -> bool:
+        # a brightness-only command does not switch on the bulbs that are still off
+        lights = self._lights()
+        return all(light.is_on for light in lights) if lights else self._attr_is_on
+
+    def refresh(self) -> None:
+        if not self.hass or not (lights := self._lights()):
+            return
+        if (first := next((light for light in lights if light.is_on), None)) is None:
+            self._attr_is_on = False
+        else:
+            self._copy(first, True, True)
         self.async_write_ha_state()
-        for lid in self._members:
-            if (member := self._controller.lights.get(lid)) is not None and member.hass:
-                member.mirror(self)
+
+    def _send(self, data: bytes, brightness: bool = False, color: bool = False) -> None:
+        self._controller.queue_group(self._group_id, data, self._members)
+        for member in self._lights():
+            member.mirror(self, brightness, color)
+        self.async_write_ha_state()
+        self._controller.refresh_groups()
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        self._send(self._apply_turn_on(kwargs))
+        color = ATTR_RGB_COLOR in kwargs or ATTR_WHITE in kwargs
+        self._send(self._apply_turn_on(kwargs), brightness=True, color=color)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         self._attr_is_on = False
         self._send(fastcon.light_off())
-
-    def assign_members(self) -> None:
-        if self._group_id == 0:
-            return  # group 0 reaches every bulb without setup
-        for lid in self._members:
-            self._controller.queue_set_group(lid, self._group_id)
