@@ -7,8 +7,9 @@ Control BRmesh / Broadlink Fastcon Bluetooth lights **directly from the Bluetoot
 ## Features
 
 - One light entity per bulb: on/off, brightness, RGB, white
+- Optional colour temperature (warm/cold white) for bulbs with separate warm and cold white LEDs (contributed, not tested by the maintainer)
 - **Fastcon groups**: one broadcast switches all bulbs of a room at the same moment, plus an "all lights" entity (group 0)
-- Config flow: mesh key + light list in the UI, options for groups and send duration
+- Config flow: mesh key + light list in the UI, options for groups, colour temperature and send duration
 - No extra Python requirements; talks to BlueZ over D-Bus (`dbus-fast`, already part of Home Assistant)
 - Assumed state (the bulbs send no feedback), restored after a restart
 
